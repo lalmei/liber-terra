@@ -354,7 +354,13 @@ version that is already tagged or published. Use `install` to reinstall the vers
 Both `mod/modinfo.json` and `LiberTerraModMetadata.Version` are rewritten together — see
 `make bump-version VERSION=x.y.z` for setting an exact one.
 
-Needs [uv](https://docs.astral.sh/uv/), a .NET 10 SDK, and Vintage Story 1.22.x at `/Applications/Vintage Story.app` (or set `VINTAGE_STORY`). Python tooling and docs deps are managed from the root `pyproject.toml` / `uv.lock` — `make` targets run them via `uv run`.
+Needs [uv](https://docs.astral.sh/uv/), a .NET 10 SDK, and Vintage Story at `/Applications/Vintage Story.app` (or set `VINTAGE_STORY`). Python tooling and docs deps are managed from the root `pyproject.toml` / `uv.lock` — `make` targets run them via `uv run`.
+
+CI builds the release ZIP against 1.22.2 and also runs the game tests against 1.23.0-pre.5. To test a separate macOS preview without changing your main installation, point `VINTAGE_STORY` at the app bundle. The build finds the assemblies in `Contents/MacOS` and the tests read the game assets in `Contents/Resources`.
+
+```sh
+VINTAGE_STORY="$HOME/Applications/Vintage Story 1.23.0-pre.5.app" make test-game
+```
 
 ## License
 

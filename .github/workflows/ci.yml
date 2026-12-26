@@ -8,13 +8,21 @@ on:
       - main
       - master
 
-env:
-  VINTAGE_STORY_VERSION: 1.22.2
-  VINTAGE_STORY_ARCHIVE_URL: https://cdn.vintagestory.at/gamefiles/stable/vs_client_linux-x64_1.22.2.tar.gz
-
 jobs:
   build:
-    name: Build and Package
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Build and Package
+            channel: stable
+            version: 1.22.2
+          - name: Test Vintage Story 1.23 preview
+            channel: pre
+            version: 1.23.0-pre.5
+    env:
+      VINTAGE_STORY_ARCHIVE_URL: https://cdn.vintagestory.at/gamefiles/${{ matrix.channel }}/vs_client_linux-x64_${{ matrix.version }}.tar.gz
     if: >
       github.event_name != 'pull_request' ||
       github.event.pull_request.user.login == 'lalmei' ||
@@ -56,7 +64,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .vintagestory
-          key: vintagestory-${{ runner.os }}-${{ env.VINTAGE_STORY_VERSION }}
+          key: vintagestory-${{ runner.os }}-${{ matrix.version }}
 
       - name: Install Vintage Story references
         shell: bash
@@ -81,12 +89,13 @@ jobs:
       - name: Run game tests
         run: make test-game
 
-      # Packaging consumes the generated assets committed to the repository.
-      # Gutenberg downloads are reserved for explicit catalog-maintenance work.
+      # Only the minimum supported game version produces the release ZIP.
       - name: Package mod from committed assets
+        if: matrix.channel == 'stable'
         run: make package
 
       - name: Upload mod package
+        if: matrix.channel == 'stable'
         uses: actions/upload-artifact@v7
         with:
           name: liberterra-mod-package
@@ -98,7 +107,7 @@ jobs:
       # every main build so the download always matches what main builds. The
       # artifact above does not cover this: it expires and needs a GitHub login.
       - name: Attach package to the release draft
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: matrix.channel == 'stable' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

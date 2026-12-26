@@ -3,17 +3,17 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>LootTablesCheck</AssemblyName>
     <RootNamespace>LiberTerra.Tests.Loot</RootNamespace>
-    <VintageStoryPath Condition="'$(VINTAGE_STORY)' != ''">$(VINTAGE_STORY)</VintageStoryPath>
-    <VintageStoryPath Condition="'$(VintageStoryPath)' == ''">/Applications/Vintage Story.app</VintageStoryPath>
+    <GameAssets>$(VintageStoryPath)/assets</GameAssets>
+    <GameAssets Condition="!Exists('$(GameAssets)') and Exists('$(VintageStoryPath)/../Resources/assets')">$(VintageStoryPath)/../Resources/assets</GameAssets>
   </PropertyGroup>
 
   <!--
     The mod is referenced as a built assembly rather than a project: LiberTerra.csproj carries 38 MB
     of generated lore assets as content, and a project reference would copy every one of them into
-    this project's output on each run. `make test-loot` builds the mod first.
+    this project's output on each run. `make test-game` builds the mod first.
   -->
   <ItemGroup>
-    <RuntimeHostConfigurationOption Include="VintageStoryPath" Value="$(VintageStoryPath)" />
+    <RuntimeHostConfigurationOption Include="GameAssets" Value="$(GameAssets)" />
     <Reference Include="LiberTerra">
       <HintPath>$(MSBuildThisFileDirectory)../../mod/bin/$(Configuration)/$(TargetFramework)/LiberTerra.dll</HintPath>
     </Reference>
