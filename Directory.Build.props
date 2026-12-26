@@ -4,5 +4,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
+    <VintageStoryPath Condition="'$(VINTAGE_STORY)' != ''">$(VINTAGE_STORY)</VintageStoryPath>
+    <VintageStoryPath Condition="'$(VintageStoryPath)' == ''">/Applications/Vintage Story.app</VintageStoryPath>
+    <!-- The 1.23 macOS bundle separates assemblies from game assets. -->
+    <VintageStoryPath Condition="Exists('$(VintageStoryPath)/Contents/MacOS/VintagestoryAPI.dll')">$(VintageStoryPath)/Contents/MacOS</VintageStoryPath>
   </PropertyGroup>
 </Project>

@@ -3,11 +3,11 @@
 // The bug this guards against was invisible to either side alone: the patches named a randomizer
 // inside a randomizer, which is valid JSON and loads without a murmur, but Vintage Story resolves
 // loot once per slot — so ruin chests and pans handed players the "Random Library Book" crate
-// itself. These cases run the expansion over the real generated randomizer asset and over replicas
-// of the vanilla tables it is patched into, and assert a book comes out with the odds intact.
+// itself. These cases run the expansion over the real generated randomizer asset and installed
+// vanilla loot tables, and assert a book comes out with the odds intact.
 //
 // No test framework on purpose: the mod has no NuGet dependencies and this needs none. Run it with
-// `make test-loot`; it exits nonzero on the first failing expectation.
+// `make test-game`; it exits nonzero on failure.
 
 using LiberTerra;
 using LiberTerra.Loot;
@@ -18,7 +18,7 @@ using Vintagestory.API.Common;
 using Vintagestory.GameContent;
 
 var root = RepositoryRoot();
-var survivalAssets = System.IO.Path.Combine((string)AppContext.GetData("VintageStoryPath")!, "assets", "survival");
+var survivalAssets = System.IO.Path.Combine((string)AppContext.GetData("GameAssets")!, "survival");
 var failures = 0;
 var checks = 0;
 
@@ -35,8 +35,11 @@ Check("a volume for every catalogued work", volumes.Count == catalogWorks,
     $"{volumes.Count} volumes, {catalogWorks} works");
 Check("every volume has covers to roll", volumes.All(covers => covers.Count > 0),
     $"{volumes.Min(covers => covers.Count)}-{volumes.Max(covers => covers.Count)} covers per volume");
-Check("every stack is a real lore book",
-    volumes.SelectMany(covers => covers).All(cover => Code(cover).StartsWith("game:lore-book-")));
+var lore = JObject.Parse(File.ReadAllText(System.IO.Path.Combine(survivalAssets, "itemtypes/lore/lore.json")));
+var installedCovers = lore["variantgroups"]!.Single(group => (string?)group["code"] == "color")!["states"]!
+    .Select(color => $"game:lore-book-{color}").ToHashSet();
+Check("every stack uses a lore book cover in the installed game",
+    volumes.SelectMany(covers => covers).All(cover => installedCovers.Contains(Code(cover))));
 Check("no volume rolls a randomizer",
     !volumes.SelectMany(covers => covers).Any(LiberTerraLootTables.IsRandomizer));
 
@@ -117,12 +120,17 @@ Check("injections carry a chance to share out",
 
 Case("vanilla *-lore-villager (chance is a relative weight)");
 
-var villager = JArray.Parse("""
-[
-  { "type": "item", "code": "lore-scroll", "chance": 1, "attributes": { "category": "villager" } },
-  { "type": "item", "code": "stackrandomizer-liberterra-any", "chance": 0.5 }
-]
-""");
+const string ruinFile = "itemtypes/meta/stackrandomizer.json";
+var ruinTables = JObject.Parse(File.ReadAllText(System.IO.Path.Combine(survivalAssets, ruinFile)))["attributesByType"]!;
+var ruinPatches = patches.Where(patch => (string?)patch["file"] == "game:" + ruinFile).ToList();
+foreach (var patch in ruinPatches)
+{
+    var table = Path(patch).Split('/')[2];
+    Check($"the installed game has the {table} loot table", ruinTables[table]?["stacks"] is JArray);
+}
+var villager = (JArray)ruinTables["*-lore-villager"]!["stacks"]!;
+var villagerPatch = ruinPatches.Single(patch => Path(patch) == "/attributesByType/*-lore-villager/stacks/-");
+villager.Add(villagerPatch["value"]!.DeepClone());
 var expanded = LiberTerraLootTables.ExpandTable(villager, volumes, new Random(1234));
 var books = villager.Skip(1).Cast<JObject>().ToList();
 
