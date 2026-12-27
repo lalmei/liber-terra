@@ -81,4 +81,4 @@ template: |
   2. Drop it in your Vintage Story `Mods` folder, or extract it to `Mods/LiberTerra`.
   3. Enable **Liber Terra** in the mod manager.
 
-  Requires Vintage Story **1.22.x**.
+  Supports Vintage Story **1.22.2–1.22.8** and **1.23.0-pre.5**.

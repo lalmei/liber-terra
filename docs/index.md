@@ -29,4 +29,4 @@ Don't you wish you could actually *read* more books in Vintage Story? Liber Terr
 - [The Library](player/library.md): all 92 works, volume counts, give codes, and sources.
 - [Command Reference](player/commands.md): `/liberterra` commands for listing and giving volumes.
 
-Requires **Vintage Story 1.22.x**.
+Supports **Vintage Story 1.22.2–1.22.8** and **1.23.0-pre.5**.
