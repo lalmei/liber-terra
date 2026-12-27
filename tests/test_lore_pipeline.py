@@ -238,6 +238,14 @@ class LangOverlayTests(unittest.TestCase):
         self.assertIn("item-bookstack", merged)
         self.assertIn("heldhelp-stackrandomizer-open", merged)
 
+    def test_ships_the_readable_shelf_prompts(self):
+        overlay = load_lang_overlays()
+        path = LANG_OVERLAY_DIR.parent / "assets/liberterra/lang/en.json"
+        shipped = json.loads(path.read_text(encoding="utf-8"))
+        for key in ("blockhelp-clutterbookshelf-take", "blockhelp-clutterbookshelf-bulk",
+                    "blockinfo-clutterbookshelf-count"):
+            self.assertEqual(shipped[key], overlay[key])
+
     # Must match BookPileLayoutMode in mod/src/Storage/BookPileUtil.cs.
     LAYOUT_MODES = (
         "messy",
