@@ -26,6 +26,9 @@ BUILD_OUTPUT_DIR := mod/bin/$(CONFIGURATION)/$(TARGET_FRAMEWORK)
 DIST_DIR := dist
 MOD_VERSION = $(shell perl -0ne 'print $$1 if /"version":\s*"([0-9]+\.[0-9]+\.[0-9]+)"/' mod/modinfo.json)
 PACKAGE_FILE = $(DIST_DIR)/LiberTerra-$(MOD_VERSION).zip
+PERF_DIR := tools/LiberTerraPerf
+PERF_VERSION = $(shell perl -0ne 'print $$1 if /"version":\s*"([0-9]+\.[0-9]+\.[0-9]+)"/' $(PERF_DIR)/modinfo.json)
+PERF_PACKAGE = $(DIST_DIR)/LiberTerraPerf-$(PERF_VERSION).zip
 MODDB_SOURCE := docs/moddb-description.html
 MODDB_PREVIEW := $(DIST_DIR)/moddb-preview.html
 UV ?= uv
@@ -40,7 +43,7 @@ CATALOG := mod/assets/liberterra/config/liberterra-catalog.json
 # Hand-written UI strings merged into the generated en.json; edits here must rebuild it.
 LANG_OVERLAYS := $(wildcard mod/lang/en-*.json)
 
-.PHONY: help download assets build package deploy install run deploy-run upload-moddb test test-tools test-game refresh bump-version bump-version-files bump-minor-version bump-patch-version docs-build docs-serve docs-figures moddb-preview moddb-copy
+.PHONY: help download assets build package package-perf deploy install run deploy-run upload-moddb test test-tools test-game refresh bump-version bump-version-files bump-minor-version bump-patch-version docs-build docs-serve docs-figures moddb-preview moddb-copy
 
 help:
 	@printf "Targets:\n"
@@ -52,6 +55,7 @@ help:
 	@printf "  make refresh       Force re-download and regenerate assets\n"
 	@printf "  make build         Build from committed assets (offline)\n"
 	@printf "  make package       Build and zip from committed assets (offline)\n"
+	@printf "  make package-perf  Build the optional client FPS monitor separately (1.23 preview)\n"
 	@printf "  make deploy        Bump the patch version, then install the zip into Vintage Story Mods\n"
 	@printf "  make install       Install the zip without touching the version\n"
 	@printf "  make run           Launch Vintage Story\n"
@@ -109,6 +113,13 @@ package: build
 	@rm -f "$(PACKAGE_FILE)"
 	@cd "$(BUILD_OUTPUT_DIR)" && zip -qr "$(CURDIR)/$(PACKAGE_FILE)" .
 	@printf "Packaged $(PACKAGE_FILE)\n"
+
+package-perf:
+	@$(DOTNET) build $(PERF_DIR)/LiberTerraPerf.csproj -c $(CONFIGURATION) -v minimal
+	@mkdir -p "$(DIST_DIR)"
+	@rm -f "$(PERF_PACKAGE)"
+	@cd "$(PERF_DIR)/bin/$(CONFIGURATION)/$(TARGET_FRAMEWORK)" && zip -q "$(CURDIR)/$(PERF_PACKAGE)" modinfo.json LiberTerraPerf.dll
+	@printf "Packaged $(PERF_PACKAGE)\n"
 
 # Every deploy ships a version nobody has seen before, so a build sitting in the Mods folder
 # can never claim a number that is already tagged or published. Reach for install when you
