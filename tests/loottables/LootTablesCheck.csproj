@@ -13,6 +13,8 @@
     this project's output on each run. `make test-game` builds the mod first.
   -->
   <ItemGroup>
+    <Compile Include="../../tools/LiberTerraPerf/FrameWindow.cs" />
+    <Compile Include="../../tools/LiberTerraPerf/NearbyBooks.cs" />
     <RuntimeHostConfigurationOption Include="GameAssets" Value="$(GameAssets)" />
     <Reference Include="LiberTerra">
       <HintPath>$(MSBuildThisFileDirectory)../../mod/bin/$(Configuration)/$(TargetFramework)/LiberTerra.dll</HintPath>

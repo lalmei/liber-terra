@@ -12,6 +12,8 @@
 using LiberTerra;
 using LiberTerra.Loot;
 using LiberTerra.Storage;
+using LiberTerraPerf;
+using Vintagestory.API.MathTools;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Vintagestory.API.Common;
@@ -457,6 +459,26 @@ Check("the mod registers every readable shelf class and behavior",
         "typeof(BEBehaviorReadableClutterBookshelf)",
         "typeof(BEBehaviorReadableClutterBookshelfWithLore)"
     }.All(ReadText("mod/src/LiberTerraModSystem.cs").Contains));
+
+Case("preview FPS monitor");
+var window = new FrameWindow();
+Check("long load gaps do not count as gameplay", !window.Add(1200));
+Check("a report waits for ten active seconds", !Enumerable.Range(0, 990).Any(_ => window.Add(10)));
+Check("slow frames and load gaps are counted separately", window.Add(100)
+    && window.Summary() == "99.1 FPS, p95=10ms, p99=10ms, peak=100.0ms, over50ms=1, gapsOver1s=1");
+window.Reset();
+Check("reset clears the previous sample", !window.Add(50)
+    && window.Summary() == "20.0 FPS, p95=50ms, p99=50ms, peak=50.0ms, over50ms=0, gapsOver1s=0");
+
+var nearby = new NearbyBooks(new BlockPos(0, 0, 0, 0));
+var nearShelf = new BlockEntityReadableClutterBookshelf { Pos = new BlockPos(24, 0, 0, 0) };
+nearShelf.Inventory[0]!.Itemstack = BookStack("lore-book-aged-gray", false);
+nearShelf.Inventory[14]!.Itemstack = BookStack("lore-book-aged-gray", false);
+nearby.Include(nearShelf);
+nearby.Include(new BlockEntityBookPile { Pos = new BlockPos(0, 0, 0, 0) });
+nearby.Include(new BlockEntityBookPile { Pos = new BlockPos(0, 25, 0, 0) });
+Check("the snapshot counts both shelf faces and only nearby piles",
+    nearby.ToString() == "within 24 blocks: shelves=1, piles=1, books=2", nearby.ToString());
 
 Console.WriteLine(failures == 0
     ? $"\n{checks} checks passed"
