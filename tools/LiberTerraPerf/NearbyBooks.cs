@@ -7,6 +7,7 @@ internal sealed class NearbyBooks(BlockPos center)
 {
     public const int Radius = 24;
     private int shelves, piles, books;
+    public int Books => books;
 
     public void Include(BlockEntity entity)
     {

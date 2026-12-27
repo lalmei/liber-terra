@@ -194,8 +194,14 @@ public sealed class LiberTerraModSystem : ModSystem
         }
     }
 
+    // The optional FPS monitor can suppress display geometry for this client session.
+    // Mesh workers read this flag. Inventories and server state always stay intact.
+    internal volatile bool HideDisplayedBooks;
+
     public override void StartClientSide(ICoreClientAPI api)
     {
+        api.ObjectCache["liberterra:set-books-visible-v1"] = (Action<bool>)(visible => HideDisplayedBooks = !visible);
+
         // Defaults hold until the server's copy lands on join; a client is never the authority.
         LiberTerraConfig.Current = Config;
         Network.StartClientSide(api, packet =>
