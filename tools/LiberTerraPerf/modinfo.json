@@ -1,0 +1,11 @@
+{
+  "type": "code",
+  "modid": "liberterraperf",
+  "name": "Liber Terra FPS Monitor",
+  "authors": ["lalmei"],
+  "version": "0.1.0",
+  "side": "Client",
+  "requiredOnServer": false,
+  "description": "Logs local frame times and nearby book counts for preview testing.",
+  "dependencies": { "game": "1.23.0-pre.5" }
+}
