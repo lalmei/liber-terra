@@ -25,7 +25,7 @@ class OfflineBuildTargetsTests(unittest.TestCase):
     def test_normal_build_targets_do_not_download_or_regenerate_books(self):
         self.assertFalse(MISSING_STAMP.exists())
 
-        for target in ("build", "package", "install"):
+        for target in ("build", "package", "package-perf", "install"):
             with self.subTest(target=target):
                 commands = dry_run(target)
                 self.assertNotIn("download_texts.py", commands)

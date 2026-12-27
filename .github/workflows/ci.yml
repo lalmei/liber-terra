@@ -89,6 +89,18 @@ jobs:
       - name: Run game tests
         run: make test-game
 
+      - name: Package optional client FPS monitor
+        if: matrix.channel == 'pre'
+        run: make package-perf
+
+      - name: Upload optional FPS monitor
+        if: matrix.channel == 'pre'
+        uses: actions/upload-artifact@v7
+        with:
+          name: liberterra-fps-monitor
+          path: dist/LiberTerraPerf-*.zip
+          if-no-files-found: error
+
       # Only the minimum supported game version produces the release ZIP.
       - name: Package mod from committed assets
         if: matrix.channel == 'stable'
@@ -99,7 +111,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: liberterra-mod-package
-          path: dist/*.zip
+          path: dist/LiberTerra-*.zip
           if-no-files-found: error
 
       # The draft's install steps point at LiberTerra-<version>.zip, but
