@@ -278,6 +278,28 @@ public sealed class BlockEntityReadableClutterBookshelf : BlockEntityDisplay, IR
         return shelf.rotateY + groupYaw;
     }
 
+    protected override MeshData getOrCreateMesh(ItemSlot slot, int index)
+    {
+        // BlockEntityDisplay shares this cache across all shelves, keyed by cover.
+        var cached = getMesh(slot);
+        if (cached != null) return cached;
+
+        var stack = slot.Itemstack!;
+        var item = stack.Item;
+        if (ShelfBookShape.ModelFor(item) is not { } shape
+            || ShelfBookShape.Simplify(capi.TesselatorManager.GetCachedShape(shape)) is not { } simplified)
+        {
+            return base.getOrCreateMesh(slot, index);
+        }
+
+        nowTesselatingObj = item;
+        nowTesselatingShape = simplified;
+        capi.Tesselator.TesselateShape("Liber Terra shelf book", simplified, out var mesh, this);
+        applyDefaultTranforms(stack, mesh);
+        MeshCache[getMeshCacheKey(slot)] = mesh;
+        return mesh;
+    }
+
     protected override float[][] genTransformationMatrices()
     {
         var matrices = new float[Capacity][];
