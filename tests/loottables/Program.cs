@@ -45,6 +45,34 @@ Check("every stack uses a lore book cover in the installed game",
 Check("no volume rolls a randomizer",
     !volumes.SelectMany(covers => covers).Any(LiberTerraLootTables.IsRandomizer));
 
+// Footnote markers are literal text. Check the shipped strings through the
+// game's formatter, including split notes at the start or end of a piece.
+var locale = System.IO.Path.Combine(root, "mod/assets/liberterra/lang/en.json");
+var passages = JsonConvert.DeserializeObject<Dictionary<string, string>>(File.ReadAllText(locale))!
+    .Where(pair => pair.Key.StartsWith("lore-", StringComparison.Ordinal) && pair.Key.Contains("-piece")
+        && (pair.Value.Contains('{') || pair.Value.Contains('}')))
+    .ToDictionary();
+var temp = Directory.CreateTempSubdirectory("liberterra-lang-");
+try
+{
+    // PreLoad reads the game/lang directory on both 1.22 and 1.23.
+    var lang = temp.CreateSubdirectory("game/lang");
+    File.WriteAllText(System.IO.Path.Combine(lang.FullName, "en.json"), JsonConvert.SerializeObject(passages));
+    var formatter = new Vintagestory.API.Config.TranslationService("en", null!);
+    formatter.PreLoad(temp.FullName);
+    Check("footnotes render as literal braces without format errors",
+        passages.Count > 0 && passages.All(pair =>
+        {
+            var literal = pair.Value.Replace("{{", "{").Replace("}}", "}");
+            return literal.Replace("{", "{{").Replace("}", "}}") == pair.Value
+                && formatter.Get(pair.Key) == literal;
+        }), $"{passages.Count} pieces");
+}
+finally
+{
+    temp.Delete(recursive: true);
+}
+
 // --- the crate players are already holding --------------------------------------------------------
 
 Case("opening a crate the expansion never got to");
