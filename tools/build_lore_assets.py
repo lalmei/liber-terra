@@ -208,6 +208,12 @@ def escape_lang(value: str) -> str:
     return value.replace("\n", "\r\n")
 
 
+def escape_lore_piece(piece: str) -> str:
+    # Vintage Story formats even strings without arguments. Footnotes such
+    # as {16b} are literal text, unlike the discovery message's {0} / {1}.
+    return escape_lang(piece).replace("{", "{{").replace("}", "}}")
+
+
 def build_work(work: dict) -> list[dict]:
     path = CACHE / work["filename"]
     if not path.exists():
@@ -480,7 +486,7 @@ def write_assets(entries: list[dict]) -> None:
 
         lang[f"lore-{code}-title"] = escape_lang(title)
         for n, piece in enumerate(pieces, start=1):
-            lang[f"lore-{code}-piece{n}"] = escape_lang(piece)
+            lang[f"lore-{code}-piece{n}"] = escape_lore_piece(piece)
         lang[f"game:ingamediscovery-lore-{code}"] = escape_lang(
             f"Discovered lore '{title}'\r\nPart {{0}} / {{1}}\r\n"
             f'<font size="20">Hit J to open your Journal</font>'

@@ -20,6 +20,7 @@ from build_lore_assets import (  # noqa: E402
     apply_lang_overlays,
     check_shipped_lang_files,
     escape_lang,
+    escape_lore_piece,
     keeps_line_breaks,
     load_lang_overlays,
     pack_pieces,
@@ -198,6 +199,11 @@ class LangAndPrefaceTests(unittest.TestCase):
 
     def test_escape_lang_uses_crlf(self):
         self.assertEqual(escape_lang("a\nb"), "a\r\nb")
+
+    def test_lore_footnotes_are_literal_but_discovery_numbers_stay_live(self):
+        self.assertEqual(escape_lore_piece("Verse {16b}\n{0}"), "Verse {{16b}}\r\n{{0}}")
+        self.assertEqual(escape_lore_piece("split } and {"), "split }} and {{")
+        self.assertEqual(escape_lang("Part {0} / {1}"), "Part {0} / {1}")
 
 
 class LangOverlayTests(unittest.TestCase):
