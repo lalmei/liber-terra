@@ -2,12 +2,16 @@
 
 This optional client mod measures the whole game in Vintage Story 1.23.0-pre.5. It has no server component and can run without Liber Terra for comparison. It adds no blocks, items or world data.
 
-## Compare two scenes
+## Compare the same scene
 
-1. Leave the game window size, view distance, frame cap and other mods unchanged. Spend 30 seconds away from books with the inventory closed.
-2. Travel to a room with loaded shelves, wait for chunks to settle and face the shelves for 30 seconds. Run `.ltperf reset` to start a fresh sample whenever you change scenes.
-3. Turn away without moving, wait another 30 seconds, then try taking books, opening the creative catalog or holding a stack separately.
-4. Use `.ltperf` to see the last completed sample. Search the profile's `Logs/client-main.log` and `Logs/Archive` for `Liber Terra FPS (10s)` to compare runs.
+Install Liber Terra 0.7.3 and LiberTerraPerf 0.2.0 together in the preview client. The display commands need both ZIPs. Basic FPS logging works with just the monitor.
+
+1. Wait for chunks to load. Face a stocked shelf, close the inventory, and run `.ltperf compare`.
+2. Keep still for about 30 seconds of unpaused play. Each phase allows five seconds for meshes to rebuild before collecting ten seconds of frames. The monitor measures books visible first and hidden second, then restores your previous setting.
+3. Read the result in chat. Positive FPS change means the scene ran faster with books hidden. Repeat the run if the camera, resolution or book count changed, or the room was still loading.
+4. Compare the per-phase lines in `Logs/client-main.log` by searching for `Liber Terra FPS (10s)` and `Liber Terra comparison`.
+
+Use `.ltperf books off` and `.ltperf books on` for manual testing. The switch affects shelf and pile book meshes on your client. It leaves the frames, interactions, inventories, loose items and other players alone. Rejoining starts with books visible. A manual switch ends any comparison. Use `.ltperf reset` to cancel and restore the previous setting, or `.ltperf` to check status.
 
 Each line covers ten seconds of active frame intervals. FPS uses elapsed time between render callbacks. The p95 and p99 frame times round up to whole milliseconds. A high p99 indicates occasional slow frames even if the average FPS is good. The monitor skips paused frames and counts gaps over one second separately because loading or switching windows can interrupt play.
 
@@ -18,9 +22,7 @@ The resolution and counts are snapshots at the end of each interval. The monitor
 From the repository root, with the .NET 10 SDK and `VINTAGE_STORY` pointing to the preview app or DLL directory, run
 
 ```sh
-dotnet build tools/LiberTerraPerf -c Release
-mkdir -p dist
-zip -j dist/LiberTerraPerf-0.1.0.zip tools/LiberTerraPerf/bin/Release/net10.0/{modinfo.json,LiberTerraPerf.dll}
+make package-perf
 ```
 
-Copy the ZIP into the test profile's Mods directory before starting the game. Remove just that ZIP to stop monitoring. The normal Liber Terra release does not include this tool.
+Copy `dist/LiberTerraPerf-0.2.0.zip` into the test profile's Mods directory before starting the game. Remove the older monitor ZIP when upgrading. The main Liber Terra release does not include the monitor.

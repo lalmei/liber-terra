@@ -3,9 +3,9 @@
   "modid": "liberterraperf",
   "name": "Liber Terra FPS Monitor",
   "authors": ["lalmei"],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "side": "Client",
   "requiredOnServer": false,
-  "description": "Logs local frame times and nearby book counts for preview testing.",
+  "description": "Measure frame times and compare book rendering on and off using .ltperf compare.",
   "dependencies": { "game": "1.23.0-pre.5" }
 }

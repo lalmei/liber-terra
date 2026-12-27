@@ -35,8 +35,11 @@ internal sealed class FrameWindow
         return buckets.Length - 1;
     }
 
+    public double Fps => totalMs > 0 ? frames * 1000 / totalMs : 0;
+    public int Gaps => gaps;
+
     public string Summary() => frames == 0 ? "Waiting for frames" : FormattableString.Invariant(
-        $"{frames * 1000 / totalMs:F1} FPS, p95={Percentile(95)}ms, p99={Percentile(99)}ms, peak={peakMs:F1}ms, over50ms={slow}, gapsOver1s={gaps}");
+        $"{Fps:F1} FPS, p95={Percentile(95)}ms, p99={Percentile(99)}ms, peak={peakMs:F1}ms, over50ms={slow}, gapsOver1s={gaps}");
 
     public void Reset()
     {

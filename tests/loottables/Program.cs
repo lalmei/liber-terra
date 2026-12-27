@@ -480,6 +480,44 @@ nearby.Include(new BlockEntityBookPile { Pos = new BlockPos(0, 25, 0, 0) });
 Check("the snapshot counts both shelf faces and only nearby piles",
     nearby.ToString() == "within 24 blocks: shelves=1, piles=1, books=2", nearby.ToString());
 
+Case("temporary book display and FPS comparison");
+var clientMod = new LiberTerraModSystem();
+nearShelf.ClientMod = clientMod;
+var nearPile = new BlockEntityBookPile { ClientMod = clientMod };
+nearPile.Inventory[0]!.Itemstack = BookStack("lore-book-aged-gray", false);
+var serverPile = new BlockEntityBookPile();
+clientMod.HideDisplayedBooks = true;
+Check("hiding leaves both shelf inventories and pile inventory intact",
+    nearShelf.DisplayedItems == 0 && nearPile.DisplayedItems == 0
+    && nearShelf.BookCount == 2 && nearPile.BookCount == 1);
+Check("the server still sees all display slots", serverPile.DisplayedItems == BookPileUtil.Capacity);
+clientMod.HideDisplayedBooks = false;
+Check("showing restores both faces and pile capacity",
+    nearShelf.DisplayedItems == BlockEntityReadableClutterBookshelf.Capacity
+    && nearPile.DisplayedItems == BookPileUtil.Capacity && nearShelf.BookCount == 2 && nearPile.BookCount == 1);
+
+var view = new View(1, 2, 3, 0, 0, 0, 1920, 1080);
+var compare = new Comparison(false, view);
+window.Reset();
+for (var i = 0; i < 200; i++) window.Add(50);
+Check("a comparison measures visible books first even when initially hidden",
+    !compare.OriginalVisibility && compare.VisiblePhase
+    && compare.FinishSample(window, 20) == null && !compare.VisiblePhase);
+compare.Observe(view with { Yaw = MathF.Tau });
+Check("yaw wrap does not count as a turn", !compare.ViewChanged);
+compare.Observe(view with { Pitch = 0.5f });
+window.Reset();
+window.Add(1050);
+for (var i = 0; i < 400; i++) window.Add(25);
+var result = compare.FinishSample(window, 18)!;
+Check("reports FPS gain relative to visible books", result.Contains("on 20.0 FPS, off 40.0 FPS")
+    && result.Contains("+20.0 FPS (+100.0%)"), result);
+Check("movement, content changes and gaps qualify the result",
+    result.Contains("View or resolution changed") && result.Contains("book count changed")
+    && result.Contains("Gaps over one second"));
+Check("a new comparison starts with a clean view", !new Comparison(true, view).ViewChanged
+    && !view.Matches(view with { X = 3 }) && !view.Matches(view with { Width = 800 }));
+
 Console.WriteLine(failures == 0
     ? $"\n{checks} checks passed"
     : $"\n{failures} of {checks} checks FAILED");

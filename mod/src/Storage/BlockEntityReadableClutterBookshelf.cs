@@ -28,6 +28,8 @@ public sealed class BlockEntityReadableClutterBookshelf : BlockEntityDisplay, IR
     private float[][] firstSideBookPoses = [];
     private float[][] secondSideBookPoses = [];
 
+    internal LiberTerraModSystem? ClientMod { get; set; }
+    public override int DisplayedItems => ClientMod?.HideDisplayedBooks == true ? 0 : base.DisplayedItems;
     public override InventoryBase Inventory => inventory;
     public override string InventoryClassName => "liberterra-clutterbookshelf";
     public override string AttributeTransformCode => "onshelfTransform";
@@ -72,6 +74,7 @@ public sealed class BlockEntityReadableClutterBookshelf : BlockEntityDisplay, IR
 
     public override void Initialize(ICoreAPI api)
     {
+        ClientMod = api is ICoreClientAPI ? api.ModLoader.GetModSystem<LiberTerraModSystem>() : null;
         base.Initialize(api);
         RefreshClientMeshes();
 
