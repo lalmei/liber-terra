@@ -26,7 +26,7 @@ However now you can try to collect all volumes of Beoweulf!
 - **Book piles** on the floor — sneak + place any book into stacks of up to 17, in eight layouts
 - Plays along with [Bookbinders](https://mods.vintagestory.at/bookbinders) and [Book Trader](https://mods.vintagestory.at/show/mod/13893) when they are installed — see [compatibility](#compatibility)
 
-Requires **Vintage Story 1.22.x**.
+Supports **Vintage Story 1.22.2–1.22.8** and **1.23.0-pre.5**. On the preview, the optional [FPS monitor](tools/LiberTerraPerf/README.md) compares book rendering on and off in the same scene.
 
 ## What is new
 
