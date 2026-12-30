@@ -110,6 +110,7 @@ None of these are required. Each one is wired up only when it is actually instal
 | [Better Ruins](https://mods.vintagestory.at/betterruins) | Library books turn up in its ruin chests — see [Where Books Turn Up](#where-books-turn-up). |
 | [Bookbinders](https://mods.vintagestory.at/bookbinders) | Its books pile, carry and throw exactly like vanilla's, in their own covers. The collection moves into its **Library** creative tab, and found lore books burn on the same terms it gives written ones. |
 | [Book Trader](https://mods.vintagestory.at/show/mod/13893) | The trader stocks twelve library books: six works that are complete in a single volume, and first volumes of six long sets. It does not buy them — that mod only buys books a player wrote, and library books are found, not made. |
+| [Some Disassembly Required](https://mods.vintagestory.at/somedisassemblyrequired) | Its shears recipe for books works on a book pile. Put the book down, then sneak and hold right-click with shears for about five seconds. The top book becomes leather and parchment, which go to your inventory. Release and click again for the next one. |
 
 !!! note "Book Trader is behind on versions"
     Book Trader's latest release targets 1.19.x and is reported not to load on 1.22. The wiring above is shipped and inert until the mod catches up; it costs nothing in the meantime.

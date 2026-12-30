@@ -2,6 +2,7 @@ using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Util;
+using Vintagestory.GameContent;
 
 namespace LiberTerra.Storage;
 
@@ -34,6 +35,12 @@ public class BlockBookPile : Block
 
     public override bool OnBlockInteractStart(IWorldAccessor world, IPlayer byPlayer, BlockSelection blockSel)
     {
+        // Still holding the click that processed a book: wait for the release, as ground storage does.
+        if (world.Side == EnumAppSide.Client && BlockGroundStorage.IsUsingContainedBlock)
+        {
+            return false;
+        }
+
         if (!world.Claims.TryAccess(byPlayer, blockSel.Position, EnumBlockAccessFlags.Use))
         {
             byPlayer.InventoryManager.ActiveHotbarSlot.MarkDirty();
@@ -46,6 +53,48 @@ public class BlockBookPile : Block
         }
 
         return base.OnBlockInteractStart(world, byPlayer, blockSel);
+    }
+
+    public override bool OnBlockInteractStep(
+        float secondsUsed,
+        IWorldAccessor world,
+        IPlayer byPlayer,
+        BlockSelection blockSel)
+    {
+        return world.BlockAccessor.GetBlockEntity(blockSel.Position) is BlockEntityBookPile pile
+            ? pile.OnProcessingStep(secondsUsed, byPlayer, blockSel)
+            : base.OnBlockInteractStep(secondsUsed, world, byPlayer, blockSel);
+    }
+
+    public override void OnBlockInteractStop(
+        float secondsUsed,
+        IWorldAccessor world,
+        IPlayer byPlayer,
+        BlockSelection blockSel)
+    {
+        if (world.BlockAccessor.GetBlockEntity(blockSel.Position) is BlockEntityBookPile pile)
+        {
+            pile.OnProcessingStop(secondsUsed, byPlayer, blockSel);
+            return;
+        }
+
+        base.OnBlockInteractStop(secondsUsed, world, byPlayer, blockSel);
+    }
+
+    public override bool OnBlockInteractCancel(
+        float secondsUsed,
+        IWorldAccessor world,
+        IPlayer byPlayer,
+        BlockSelection blockSel,
+        EnumItemUseCancelReason cancelReason)
+    {
+        if (world.BlockAccessor.GetBlockEntity(blockSel.Position) is BlockEntityBookPile pile)
+        {
+            pile.OnProcessingCancel(secondsUsed, byPlayer, blockSel, cancelReason);
+            return true;
+        }
+
+        return base.OnBlockInteractCancel(secondsUsed, world, byPlayer, blockSel, cancelReason);
     }
 
     public override ItemStack[] GetDrops(IWorldAccessor world, BlockPos pos, IPlayer byPlayer, float dropQuantityMultiplier = 1f)
@@ -69,6 +118,9 @@ public class BlockBookPile : Block
         BlockSelection selection,
         IPlayer forPlayer)
     {
+        var processing = (world.BlockAccessor.GetBlockEntity(selection.Position) as BlockEntityBookPile)
+            ?.GetProcessingHelp(forPlayer, selection) ?? [];
+
         return new WorldInteraction[]
         {
             new()
@@ -97,7 +149,7 @@ public class BlockBookPile : Block
                 HotKeyCode = BookPileLayoutHotkey.HotkeyCode,
                 MouseButton = EnumMouseButton.None
             }
-        }.Append(base.GetPlacedBlockInteractionHelp(world, selection, forPlayer));
+        }.Append(processing).Append(base.GetPlacedBlockInteractionHelp(world, selection, forPlayer));
     }
 
     private static ItemStack[]? GetExampleBookStacks(IWorldAccessor world)

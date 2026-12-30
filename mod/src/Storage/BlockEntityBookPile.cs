@@ -21,6 +21,8 @@ public class BlockEntityBookPile : BlockEntityDisplay
     private float sourceOffsetX;
     private float sourceOffsetY;
     private float sourceOffsetZ;
+    private ItemSlot? processingSlot;
+    private CollectibleObject? processingBook;
 
     public BlockEntityBookPile()
     {
@@ -138,6 +140,11 @@ public class BlockEntityBookPile : BlockEntityDisplay
         // same flag here, and reading the other one desyncs put/take from the aim the click starts.
         var sneaking = byPlayer.Entity.Controls.ShiftKey;
 
+        if (sneaking && !BookPileUtil.CanFillPile(hotbar.Itemstack) && TryStartProcessing(byPlayer, blockSel))
+        {
+            return true;
+        }
+
         bool ok;
         if (sneaking && !hotbar.Empty && BookPileUtil.CanFillPile(hotbar.Itemstack))
         {
@@ -164,6 +171,122 @@ public class BlockEntityBookPile : BlockEntityDisplay
         }
 
         return ok;
+    }
+
+    /// <summary>
+    /// Ground processing (vanilla's GroundStoredProcessable, which Some Disassembly Required puts on
+    /// books) is driven by the container, and vanilla only does so from its own ground storage. The
+    /// pile offers its top book the same way, so any mod using that interface works here.
+    /// </summary>
+    private bool TryStartProcessing(IPlayer byPlayer, BlockSelection blockSel)
+    {
+        processingSlot = null;
+        processingBook = null;
+
+        var slot = LastFilledSlot();
+        if (GetProcessable(slot) is not { } processable
+            || !processable.OnContainedInteractStart(this, slot!, byPlayer, blockSel))
+        {
+            return false;
+        }
+
+        processingSlot = slot;
+        processingBook = slot!.Itemstack!.Collectible;
+
+        // Vanilla clears this on mouse-up; until then BlockBookPile ignores the held button, so one
+        // click never runs on into the next book.
+        if (Api.Side == EnumAppSide.Client)
+        {
+            BlockGroundStorage.IsUsingContainedBlock = true;
+        }
+
+        return true;
+    }
+
+    public bool OnProcessingStep(float secondsUsed, IPlayer byPlayer, BlockSelection blockSel)
+    {
+        return ActiveProcessable() is { } processable
+               && processable.OnContainedInteractStep(secondsUsed, this, processingSlot!, byPlayer, blockSel);
+    }
+
+    public void OnProcessingStop(float secondsUsed, IPlayer byPlayer, BlockSelection blockSel)
+    {
+        var slot = processingSlot;
+        var processable = ActiveProcessable();
+        if (slot is null || processable is null)
+        {
+            EndProcessing(byPlayer);
+            return;
+        }
+
+        processable.OnContainedInteractStop(secondsUsed, this, slot, byPlayer, blockSel);
+        EndProcessing(byPlayer);
+
+        if (Api.Side != EnumAppSide.Server || BookPileUtil.IsPileableBook(slot.Itemstack))
+        {
+            return;
+        }
+
+        // Ground storage keeps the leftovers (parchment) where the book lay. A pile holds only books.
+        if (slot.Itemstack is { } leftovers)
+        {
+            slot.Itemstack = null;
+            if (!byPlayer.InventoryManager.TryGiveItemstack(leftovers, true))
+            {
+                Api.World.SpawnItemEntity(leftovers, Pos.ToVec3d().Add(0.5, 0.5, 0.5));
+            }
+        }
+
+        slot.MarkDirty();
+        RegenCollision();
+        MarkDirty(true);
+        if (inventory.Empty)
+        {
+            Api.World.BlockAccessor.SetBlock(0, Pos);
+            Api.World.BlockAccessor.TriggerNeighbourBlockUpdate(Pos);
+        }
+    }
+
+    public void OnProcessingCancel(
+        float secondsUsed,
+        IPlayer byPlayer,
+        BlockSelection blockSel,
+        EnumItemUseCancelReason cancelReason)
+    {
+        ActiveProcessable()?.OnContainedInteractCancel(
+            secondsUsed, this, processingSlot!, byPlayer, blockSel, cancelReason);
+        EndProcessing(byPlayer);
+    }
+
+    /// <summary>Null once the book has been taken, or swapped for another, under the player's hands.</summary>
+    private IContainedInteractable? ActiveProcessable()
+    {
+        return processingBook is not null && processingSlot?.Itemstack?.Collectible == processingBook
+            ? GetProcessable(processingSlot)
+            : null;
+    }
+
+    private static IContainedInteractable? GetProcessable(ItemSlot? slot)
+    {
+        return slot?.Itemstack?.Collectible.GetCollectibleInterface<IContainedInteractable>();
+    }
+
+    private void EndProcessing(IPlayer byPlayer)
+    {
+        // The behavior stops its own animation, but it is never reached if the book vanished mid-cut.
+        if (processingBook?.GetBehavior<CollectibleBehaviorGroundStoredProcessable>()?.ProcessingAnimationCode is { } code)
+        {
+            byPlayer.Entity.StopAnimation(code);
+        }
+
+        processingSlot = null;
+        processingBook = null;
+    }
+
+    public WorldInteraction[] GetProcessingHelp(IPlayer forPlayer, BlockSelection blockSel)
+    {
+        var slot = LastFilledSlot();
+        return GetProcessable(slot)?.GetContainedInteractionHelp(this, slot!, forPlayer, blockSel) ?? [];
     }
 
     public bool TryPut(IPlayer byPlayer)
