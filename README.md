@@ -24,7 +24,7 @@ However now you can try to collect all volumes of Beoweulf!
 - Rare world loot from bony soil panning, vanilla ruin chests, and Better Ruins chests
 - Lore books are **throwable** like stones (hold use); tap use still opens them to read
 - **Book piles** on the floor — sneak + place any book into stacks of up to 17, in eight layouts
-- Plays along with [Bookbinders](https://mods.vintagestory.at/bookbinders) and [Book Trader](https://mods.vintagestory.at/show/mod/13893) when they are installed — see [compatibility](#compatibility)
+- Plays along with [Bookbinders](https://mods.vintagestory.at/bookbinders), [Book Trader](https://mods.vintagestory.at/show/mod/13893), and [Some Disassembly Required](https://mods.vintagestory.at/somedisassemblyrequired) when they are installed — see [compatibility](#compatibility)
 
 Supports **Vintage Story 1.22.2–1.22.8** and **1.23.0-pre.5**. On the preview, the optional [FPS monitor](tools/LiberTerraPerf/README.md) compares book rendering on and off in the same scene.
 
@@ -304,6 +304,7 @@ carries a `dependsOn` for that mod, so it is skipped outright when the mod is ab
 | [Better Ruins](https://mods.vintagestory.at/betterruins) | Library books in its ruin chests — see the table above |
 | [Bookbinders](https://mods.vintagestory.at/bookbinders) | `bookbinders:book-normal-*` gets `BookPileable`, `BookStackable` and `BookThrowable`, so its books pile, carry and throw like vanilla's. The collection joins its **Library** creative tab, and found lore books get the same `combustibleProps` it gives written ones. |
 | [Book Trader](https://mods.vintagestory.at/show/mod/13893) | Twelve library books added to the trader's selling list: six single-volume works, six first volumes. Nothing is added to its buying list — that mod deliberately buys only player-written books. |
+| [Some Disassembly Required](https://mods.vintagestory.at/somedisassemblyrequired) | Its shears recipe for books works on a book pile: sneak and hold right-click with shears to cut the top book into leather and parchment. No patch involved — the pile drives vanilla's `GroundStoredProcessable` for its top book, so any mod using that behavior on books works too. |
 
 **Book Trader targets 1.19.x** and is reported not to load on 1.22. Its patch ships inert
 until the mod catches up.

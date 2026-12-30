@@ -488,6 +488,9 @@ Check("the mod registers every readable shelf class and behavior",
         "typeof(BEBehaviorReadableClutterBookshelfWithLore)"
     }.All(ReadText("mod/src/LiberTerraModSystem.cs").Contains));
 
+Case("processing pile books in place (Some Disassembly Required)");
+ProcessingCheck.Run(Check);
+
 Case("preview FPS monitor");
 var window = new FrameWindow();
 Check("long load gaps do not count as gameplay", !window.Add(1200));
