@@ -90,7 +90,7 @@ public class BlockBookPile : Block
     {
         if (world.BlockAccessor.GetBlockEntity(blockSel.Position) is BlockEntityBookPile pile)
         {
-            pile.OnProcessingCancel(secondsUsed, byPlayer, blockSel, cancelReason);
+            pile.OnProcessingCancel(byPlayer);
             return true;
         }
 
@@ -119,7 +119,7 @@ public class BlockBookPile : Block
         IPlayer forPlayer)
     {
         var processing = (world.BlockAccessor.GetBlockEntity(selection.Position) as BlockEntityBookPile)
-            ?.GetProcessingHelp(forPlayer, selection) ?? [];
+            ?.GetProcessingHelp() ?? [];
 
         return new WorldInteraction[]
         {
