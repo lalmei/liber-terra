@@ -9,7 +9,7 @@ using Vintagestory.API.MathTools;
 using Vintagestory.GameContent;
 
 /// <summary>
-/// Drives a pile through the game's own GroundStoredProcessable, set up the way Some Disassembly
+/// Runs a pile on a recipe held by the game's own GroundStoredProcessable, set up the way Some Disassembly
 /// Required 1.11.2 patches a normal book: shears, five seconds, one leather out, four parchment left.
 /// </summary>
 public static class ProcessingCheck
@@ -30,7 +30,7 @@ public static class ProcessingCheck
         Ok("stopping early costs nothing", scene.Pile.BookCount == 2 && scene.Given.Count == 0);
 
         scene.Start();
-        scene.Pile.OnProcessingCancel(4f, scene.Player, scene.Selection, EnumItemUseCancelReason.ReleasedMouse);
+        scene.Pile.OnProcessingCancel(scene.Player);
         scene.Pile.OnProcessingStop(5.1f, scene.Player, scene.Selection);
         Ok("a cancelled cut cannot be finished", scene.Pile.BookCount == 2 && scene.Given.Count == 0);
 
@@ -39,6 +39,7 @@ public static class ProcessingCheck
         Ok("finishing takes one book and leaves the pile standing", scene.Pile.BookCount == 1 && !scene.Removed);
         Ok("leather and parchment both reach the player",
             scene.Given.SequenceEqual(["leather-normal-plain x1", "paper-parchment x4"]));
+        Ok("and the shears wear by the recipe's cost, only once", scene.Wear.SequenceEqual([2]));
         Ok("no parchment is left behind as a book",
             scene.Pile.GetContentStacks().All(stack => stack.Collectible.Code.Path == "book-normal-brickred"));
 
@@ -69,6 +70,7 @@ public static class ProcessingCheck
         public readonly BlockEntityBookPile Pile = new();
         public readonly List<string> Given = [];
         public readonly List<string> Dropped = [];
+        public readonly List<int> Wear = [];
         public readonly List<string> StoppedAnimations = [];
         public readonly IPlayer Player;
         public readonly BlockSelection Selection = new()
@@ -82,7 +84,7 @@ public static class ProcessingCheck
 
         public Scene(int books, bool processable = true)
         {
-            var hand = new DummySlot();
+            var hand = new DummySlot(new ItemStack(new TestShears(Wear) { Code = new AssetLocation("game", "shears-iron") }));
             var entity = new TestEntity(StoppedAnimations);
             entity.Controls.ShiftKey = true;
 
@@ -129,7 +131,7 @@ public static class ProcessingCheck
             {
                 var behavior = new CollectibleBehaviorGroundStoredProcessable(book);
                 behavior.Initialize(new JsonObject(JObject.Parse("""
-                    { "processTime": 5, "tool": "shears", "processingAnimationCode": "shears" }
+                    { "processTime": 5, "tool": "shears", "toolDurabilityCost": 2, "processingAnimationCode": "shears" }
                     """)));
                 behavior.ProcessedStacks =
                 [
@@ -141,6 +143,7 @@ public static class ProcessingCheck
                 ];
                 behavior.RemainingItem = new JsonItemStack
                 {
+                    Code = new AssetLocation("game", "paper-parchment"),
                     ResolvedItemstack = new ItemStack(MakeItem("paper-parchment"), 4)
                 };
                 book.CollectibleBehaviors = [behavior];
@@ -161,6 +164,13 @@ public static class ProcessingCheck
         private static Item MakeItem(string code) => new() { Code = new AssetLocation("game", code) };
 
         private static string Describe(ItemStack stack) => $"{stack.Collectible.Code.Path} x{stack.StackSize}";
+    }
+
+    private sealed class TestShears(List<int> wear) : Item
+    {
+        public override void DamageItem(
+            IWorldAccessor world, Entity byEntity, ItemSlot itemslot, int amount = 1, bool destroyOnZeroDurability = true) =>
+            wear.Add(amount);
     }
 
     private sealed class TestEntity(List<string> stopped) : EntityPlayer

@@ -4,6 +4,7 @@ using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
+using Vintagestory.API.Util;
 using Vintagestory.GameContent;
 
 namespace LiberTerra.Storage;
@@ -174,9 +175,10 @@ public class BlockEntityBookPile : BlockEntityDisplay
     }
 
     /// <summary>
-    /// Ground processing (vanilla's GroundStoredProcessable, which Some Disassembly Required puts on
-    /// books) is driven by the container, and vanilla only does so from its own ground storage. The
-    /// pile offers its top book the same way, so any mod using that interface works here.
+    /// Ground processing: Some Disassembly Required puts vanilla's GroundStoredProcessable on books,
+    /// and the pile offers its top book to it. Only the recipe is read off the behavior. Its own
+    /// handlers take different parameters on 1.22 and 1.23, and on 1.23 they turn away anything but
+    /// vanilla ground storage.
     /// </summary>
     private bool TryStartProcessing(IPlayer byPlayer, BlockSelection blockSel)
     {
@@ -184,14 +186,14 @@ public class BlockEntityBookPile : BlockEntityDisplay
         processingBook = null;
 
         var slot = LastFilledSlot();
-        if (GetProcessable(slot) is not { } processable
-            || !processable.OnContainedInteractStart(this, slot!, byPlayer, blockSel))
+        if (GetProcessable(slot) is not { } recipe || !HasTool(byPlayer, recipe))
         {
             return false;
         }
 
         processingSlot = slot;
         processingBook = slot!.Itemstack!.Collectible;
+        PlayProcessingSound(recipe.ProcessingSound, byPlayer, blockSel);
 
         // Vanilla clears this on mouse-up; until then BlockBookPile ignores the held button, so one
         // click never runs on into the next book.
@@ -205,39 +207,66 @@ public class BlockEntityBookPile : BlockEntityDisplay
 
     public bool OnProcessingStep(float secondsUsed, IPlayer byPlayer, BlockSelection blockSel)
     {
-        return ActiveProcessable() is { } processable
-               && processable.OnContainedInteractStep(secondsUsed, this, processingSlot!, byPlayer, blockSel);
+        if (ActiveProcessable() is not { } recipe
+            || !HasTool(byPlayer, recipe)
+            || !byPlayer.Entity.Controls.ShiftKey)
+        {
+            return false;
+        }
+
+        if (Api.Side == EnumAppSide.Client && recipe.ProcessingAnimationCode is { } animation)
+        {
+            byPlayer.Entity.StartAnimation(animation);
+        }
+
+        if (Api.World.Rand.NextDouble() < 0.05)
+        {
+            PlayProcessingSound(recipe.ProcessingSound, byPlayer, blockSel);
+        }
+
+        return secondsUsed < recipe.ProcessTime;
     }
 
     public void OnProcessingStop(float secondsUsed, IPlayer byPlayer, BlockSelection blockSel)
     {
         var slot = processingSlot;
-        var processable = ActiveProcessable();
-        if (slot is null || processable is null)
-        {
-            EndProcessing(byPlayer);
-            return;
-        }
-
-        processable.OnContainedInteractStop(secondsUsed, this, slot, byPlayer, blockSel);
+        var recipe = ActiveProcessable();
         EndProcessing(byPlayer);
 
-        if (Api.Side != EnumAppSide.Server || BookPileUtil.IsPileableBook(slot.Itemstack))
+        // The same small allowance vanilla makes for the client and server clocks disagreeing.
+        if (Api.Side != EnumAppSide.Server
+            || slot is null
+            || recipe is null
+            || !HasTool(byPlayer, recipe)
+            || secondsUsed <= recipe.ProcessTime - 0.05f)
         {
             return;
         }
 
-        // Ground storage keeps the leftovers (parchment) where the book lay. A pile holds only books.
-        if (slot.Itemstack is { } leftovers)
+        slot.Itemstack = null;
+        slot.MarkDirty();
+
+        foreach (var output in recipe.ProcessedStacks ?? [])
         {
-            slot.Itemstack = null;
-            if (!byPlayer.InventoryManager.TryGiveItemstack(leftovers, true))
-            {
-                Api.World.SpawnItemEntity(leftovers, Pos.ToVec3d().Add(0.5, 0.5, 0.5));
-            }
+            GiveOrDrop(output.GetNextItemStack(1f), byPlayer);
         }
 
-        slot.MarkDirty();
+        // Ground storage leaves this one where the book lay. A pile holds only books.
+        GiveOrDrop(recipe.RemainingItem?.ResolvedItemstack?.Clone(), byPlayer);
+
+        if (recipe.Tool.HasValue)
+        {
+            var hotbar = byPlayer.InventoryManager.ActiveHotbarSlot;
+            var wear = JsonObject.FromJson(recipe.propertiesAtString)["toolDurabilityCost"].AsInt(1);
+            hotbar.Itemstack?.Collectible.DamageItem(Api.World, byPlayer.Entity, hotbar, wear);
+        }
+
+        PlayProcessingSound(recipe.CompletionSound ?? recipe.ProcessingSound, byPlayer, blockSel);
+        Api.World.Logger.Audit(
+            "{0} Processed a book from Liber Terra book pile at {1}.",
+            byPlayer.PlayerName,
+            Pos);
+
         RegenCollision();
         MarkDirty(true);
         if (inventory.Empty)
@@ -247,33 +276,36 @@ public class BlockEntityBookPile : BlockEntityDisplay
         }
     }
 
-    public void OnProcessingCancel(
-        float secondsUsed,
-        IPlayer byPlayer,
-        BlockSelection blockSel,
-        EnumItemUseCancelReason cancelReason)
+    public void OnProcessingCancel(IPlayer byPlayer)
     {
-        ActiveProcessable()?.OnContainedInteractCancel(
-            secondsUsed, this, processingSlot!, byPlayer, blockSel, cancelReason);
         EndProcessing(byPlayer);
     }
 
     /// <summary>Null once the book has been taken, or swapped for another, under the player's hands.</summary>
-    private IContainedInteractable? ActiveProcessable()
+    private CollectibleBehaviorGroundStoredProcessable? ActiveProcessable()
     {
         return processingBook is not null && processingSlot?.Itemstack?.Collectible == processingBook
             ? GetProcessable(processingSlot)
             : null;
     }
 
-    private static IContainedInteractable? GetProcessable(ItemSlot? slot)
+    /// <summary>Recipes tied to a surface are left out: a book in a pile rests on other books.</summary>
+    private static CollectibleBehaviorGroundStoredProcessable? GetProcessable(ItemSlot? slot)
     {
-        return slot?.Itemstack?.Collectible.GetCollectibleInterface<IContainedInteractable>();
+        return slot?.Itemstack?.Collectible.GetBehavior<CollectibleBehaviorGroundStoredProcessable>() is
+            { RequiredSurfaceMaterials: null } recipe
+            && (recipe.ProcessedStacks is not null || recipe.RemainingItem is not null)
+                ? recipe
+                : null;
+    }
+
+    private static bool HasTool(IPlayer byPlayer, CollectibleBehaviorGroundStoredProcessable recipe)
+    {
+        return !recipe.Tool.HasValue || byPlayer.InventoryManager.ActiveTool == recipe.Tool;
     }
 
     private void EndProcessing(IPlayer byPlayer)
     {
-        // The behavior stops its own animation, but it is never reached if the book vanished mid-cut.
         if (processingBook?.GetBehavior<CollectibleBehaviorGroundStoredProcessable>()?.ProcessingAnimationCode is { } code)
         {
             byPlayer.Entity.StopAnimation(code);
@@ -283,10 +315,41 @@ public class BlockEntityBookPile : BlockEntityDisplay
         processingBook = null;
     }
 
-    public WorldInteraction[] GetProcessingHelp(IPlayer forPlayer, BlockSelection blockSel)
+    private void GiveOrDrop(ItemStack? stack, IPlayer byPlayer)
     {
-        var slot = LastFilledSlot();
-        return GetProcessable(slot)?.GetContainedInteractionHelp(this, slot!, forPlayer, blockSel) ?? [];
+        if (stack is not null && !byPlayer.InventoryManager.TryGiveItemstack(stack, true))
+        {
+            Api.World.SpawnItemEntity(stack, Pos.ToVec3d().Add(0.5, 0.5, 0.5));
+        }
+    }
+
+    private void PlayProcessingSound(AssetLocation? sound, IPlayer byPlayer, BlockSelection blockSel)
+    {
+        if (sound is not null)
+        {
+            Api.World.PlaySoundAt(
+                sound, blockSel.Position.X + 0.5, blockSel.Position.InternalY, blockSel.Position.Z + 0.5, byPlayer);
+        }
+    }
+
+    public WorldInteraction[] GetProcessingHelp()
+    {
+        if (GetProcessable(LastFilledSlot()) is not { } recipe)
+        {
+            return [];
+        }
+
+        return
+        [
+            new WorldInteraction
+            {
+                ActionLangCode = JsonObject.FromJson(recipe.propertiesAtString)["interactionHelpCode"]
+                    .AsString("blockhelp-processable-process"),
+                MouseButton = EnumMouseButton.Right,
+                HotKeyCode = "shift",
+                Itemstacks = recipe.Tool is { } tool ? ObjectCacheUtil.GetToolStacks(Api, tool) : null
+            }
+        ];
     }
 
     public bool TryPut(IPlayer byPlayer)
