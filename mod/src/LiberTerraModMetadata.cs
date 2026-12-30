@@ -3,6 +3,6 @@ namespace LiberTerra;
 public static class LiberTerraModMetadata
 {
     public const string ModId = "liberterra";
-    public const string Version = "0.7.3";
+    public const string Version = "0.7.4";
     public const string StartupLogMessage = "Liber Terra starting: pre-1300 lore library.";
 }
