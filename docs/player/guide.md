@@ -54,6 +54,8 @@ In game, `/liberterra list` prints the same catalog. The full work list with sou
 
 Every source rolls the same **Liber Terra: Random Library Book** randomizer, so any volume can show up in any aged or rotten cover.
 
+One more ruin is out there that holds no books at all. If you find a broken stair tower far from spawn, follow it down.
+
 ## Throwing Books
 
 Tap use to read a lore book. Hold use for about a second, then release, to throw it. Thrown books always drop on impact so volumes are not destroyed.
