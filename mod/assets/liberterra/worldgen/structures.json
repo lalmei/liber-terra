@@ -1,0 +1,21 @@
+{
+	"rocktypeRemapGroups": {},
+	"schematicYOffsets": {},
+	"structures": [
+		{
+			"code": "arcanelibrary",
+			"name": "Liber Terra buried arcane library",
+			"group": "liberterra-arcanelibrary",
+			"chance": 0.02,
+			"minGroupDistance": 5000,
+			"minSpawnDistance": 1500,
+			"schematics": [ "liberterra:arcanelibrary/hall" ],
+			"placement": "surfaceruin",
+			"rockTypeRemapGroup": "standard",
+			"maxYDiff": 3,
+			"maxBelowSealevel": 0,
+			"offsetY": -22,
+			"suppressWaterfalls": true
+		}
+	]
+}
